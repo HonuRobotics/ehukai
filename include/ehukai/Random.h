@@ -68,8 +68,19 @@ uint32_t SeedFromWavenumber(const Imath::Vec2<T> &i_wavenumber,
     return static_cast<uint32_t>(static_cast<int64_t>(i_value * 10000));
   };
 
-  return (quantize(i_wavenumber[0]) * p1) ^ (quantize(i_wavenumber[1]) * p2) ^
-         (i_seed * p3);
+  uint32_t seed = (quantize(i_wavenumber[0]) * p1) ^
+                  (quantize(i_wavenumber[1]) * p2) ^ (i_seed * p3);
+
+  // Mix the bits (the 32-bit finalizer of MurmurHash3). Without it the seeds
+  // of ky and -ky are nearly complements, which the linear congruential
+  // engine turns into opposite draws: waves mirrored about the wind would
+  // not be independent.
+  seed ^= seed >> 16;
+  seed *= 0x85ebca6bu;
+  seed ^= seed >> 13;
+  seed *= 0xc2b2ae35u;
+  seed ^= seed >> 16;
+  return seed;
 }
 
 //-*****************************************************************************
