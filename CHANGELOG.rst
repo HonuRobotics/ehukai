@@ -2,6 +2,14 @@
 Changelog for package ehukai
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Fix the amplitude of the waves: the significant wave height is the one of
+  the spectrum, where it was twice that. Code that scaled the heights down to
+  make up for it should stop.
+* Mix the bits of the seed of each wave, so that waves mirrored about the wind
+  draw independently. A given seed gives another sea than before.
+
 0.0.4 (2026-11-26)
 ------------------
 * Fix a data race in ``CopyWrappedBorder``: the corner cell of a padded
