@@ -52,6 +52,19 @@ typedef std::uint_fast32_t seed_type;
 typedef std::minstd_rand RandomEngine;
 
 //-*****************************************************************************
+// Mix the bits of a seed (the 32-bit finalizer of MurmurHash3). The linear
+// congruential engine turns seeds that are related, such as consecutive ones
+// or complements, into draws that are related too.
+inline uint32_t MixSeed(uint32_t i_seed) {
+  i_seed ^= i_seed >> 16;
+  i_seed *= 0x85ebca6bu;
+  i_seed ^= i_seed >> 13;
+  i_seed *= 0xc2b2ae35u;
+  i_seed ^= i_seed >> 16;
+  return i_seed;
+}
+
+//-*****************************************************************************
 template <typename T>
 uint32_t SeedFromWavenumber(const Imath::Vec2<T> &i_wavenumber,
                             uint32_t i_seed) {
@@ -68,19 +81,10 @@ uint32_t SeedFromWavenumber(const Imath::Vec2<T> &i_wavenumber,
     return static_cast<uint32_t>(static_cast<int64_t>(i_value * 10000));
   };
 
-  uint32_t seed = (quantize(i_wavenumber[0]) * p1) ^
-                  (quantize(i_wavenumber[1]) * p2) ^ (i_seed * p3);
-
-  // Mix the bits (the 32-bit finalizer of MurmurHash3). Without it the seeds
-  // of ky and -ky are nearly complements, which the linear congruential
-  // engine turns into opposite draws: waves mirrored about the wind would
-  // not be independent.
-  seed ^= seed >> 16;
-  seed *= 0x85ebca6bu;
-  seed ^= seed >> 13;
-  seed *= 0xc2b2ae35u;
-  seed ^= seed >> 16;
-  return seed;
+  // Unmixed, the seeds of ky and -ky are nearly complements, and waves
+  // mirrored about the wind would not be independent.
+  return MixSeed((quantize(i_wavenumber[0]) * p1) ^
+                 (quantize(i_wavenumber[1]) * p2) ^ (i_seed * p3));
 }
 
 //-*****************************************************************************

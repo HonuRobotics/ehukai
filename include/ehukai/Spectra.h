@@ -125,7 +125,8 @@ public:
     // deviation, hence the sqrt). The historical 0.67 disagreed with the
     // documented variance.
     std::normal_distribution<T> norm{T(3.30), std::sqrt(T(0.62))};
-    r48.seed(i_params.random.seed + 191819);
+    // Mixed, for consecutive seeds to give independent draws.
+    r48.seed(MixSeed(static_cast<uint32_t>(i_params.random.seed) + 191819u));
     T gamma = Imath::clamp(norm(r48), T(1.0), T(6.0));
 
     init(i_params.gravity, i_params.windSpeed, i_params.fetch, gamma);

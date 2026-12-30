@@ -9,6 +9,8 @@ Forthcoming
   make up for it should stop.
 * Mix the bits of the seed of each wave, so that waves mirrored about the wind
   draw independently. A given seed gives another sea than before.
+* Mix the seed of the JONSWAP peak sharpening too. It went up and down with
+  consecutive seeds instead of being random.
 
 0.0.4 (2026-11-26)
 ------------------
