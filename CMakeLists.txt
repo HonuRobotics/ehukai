@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 cmake_minimum_required(VERSION 3.18)
-project(ehukai VERSION 0.0.4 LANGUAGES CXX)
+project(ehukai VERSION 0.0.5 LANGUAGES CXX)
 
 # A plain colcon build sets no build type, which compiles the hot paths
 # without optimization. Default to an optimized build with debug info;
@@ -129,7 +129,7 @@ install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/package.xml
 # ---- headless smoke tests (drivers exit non-zero on failure) ----
 if(BUILD_TESTING)
   foreach(t test_DirectionalSpreading test_FftwWrapper test_headers
-            test_Propagation test_Random test_WrappedBorder)
+            test_Propagation test_Random test_Spectra test_WrappedBorder)
     add_executable(${t} test/${t}.cc)
     target_link_libraries(${t} PRIVATE ${PROJECT_NAME})
     add_test(NAME ${t} COMMAND ${t})

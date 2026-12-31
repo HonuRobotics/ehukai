@@ -95,6 +95,7 @@ struct InitialStateHelper {
   // Info
   real_type RhoG = real_type(0);
   real_type Domain = real_type(0);
+  std::size_t Width = 0;
 
   // Little processor object that is run at each point.
   struct Processor {
@@ -110,6 +111,7 @@ struct InitialStateHelper {
 
     real_type RhoG;
     real_type Domain;
+    std::size_t Width;
 
     Processor(const this_type& i_func)
       : Dispersion(*(i_func.Dispersion))
@@ -121,7 +123,8 @@ struct InitialStateHelper {
       , HSpectralNeg(i_func.HSpectralNeg)
       , Omega(i_func.Omega)
       , RhoG(i_func.RhoG)
-      , Domain(i_func.Domain) {}
+      , Domain(i_func.Domain)
+      , Width(i_func.Width) {}
 
     void operator()(std::size_t i_index) {
       HSpectralPos[i_index] = complex_type(0.0, 0.0);
@@ -214,6 +217,18 @@ void InitialStateHelper<_D, _S, _DS, _F, _R, T>::Processor::operator()(
                    "Broken filtered amps : " << ampPos << ", " << ampNeg
                                              << " at index: " << index);
 
+  // amp is the amplitude of a cosine wave, and the coefficient stored here is
+  // not: the inverse real transform adds the conjugate of every coefficient
+  // at the opposite wavenumber, so one of modulus c gives a cosine of
+  // amplitude 2c. The first and last columns hold both members of each
+  // conjugate pair themselves, with independent draws, and the transform
+  // keeps the mean of the two: there the variances add up for amp / sqrt(2).
+  const std::size_t column = index % Width;
+  const bool paired = column == 0 || column + 1 == Width;
+  const real_type toCoefficient = paired ? std::sqrt(T(0.5)) : T(0.5);
+  ampPos *= toCoefficient;
+  ampNeg *= toCoefficient;
+
   // Store results!
   // Get random draws for phase.
   const real_type phasePos = Random.nextPhase();
@@ -268,6 +283,7 @@ void ExecuteRange(const DISPERSION& i_dispersion, const SPECTRUM& i_spectrum,
   // Info.
   F.RhoG   = i_rhoG;
   F.Domain = i_domain;
+  F.Width  = o_state.HSpectralPos.width();
 
   // Spectral Iterate.
   int N = o_state.HSpectralPos.height();

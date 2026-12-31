@@ -125,7 +125,8 @@ public:
     // deviation, hence the sqrt). The historical 0.67 disagreed with the
     // documented variance.
     std::normal_distribution<T> norm{T(3.30), std::sqrt(T(0.62))};
-    r48.seed(i_params.random.seed + 191819);
+    // Mixed, for consecutive seeds to give independent draws.
+    r48.seed(MixSeed(static_cast<uint32_t>(i_params.random.seed) + 191819u));
     T gamma = Imath::clamp(norm(r48), T(1.0), T(6.0));
 
     init(i_params.gravity, i_params.windSpeed, i_params.fetch, gamma);
@@ -151,11 +152,11 @@ class TMASpectrum {
 protected:
   JONSWAPSpectrum<T> m_jonswap;
   T m_depth;
-  T m_kdGain;
+  T m_gravity;
 
   void init(T h, T g) {
-    m_depth  = h;
-    m_kdGain = std::sqrt(m_depth / g);
+    m_depth   = h;
+    m_gravity = g;
   }
 
 public:
@@ -169,9 +170,23 @@ public:
     init(i_params.depth, i_params.gravity);
   }
 
+  // The factor that takes a deep-water spectrum to depth h (Kitaigorodskii et
+  // al., 1975; Bouws et al., 1985), from linear wave theory:
+  //   phi = tanh^2(kh) / (1 + 2kh / sinh(2kh)), with w^2 h / g = kh tanh(kh).
+  // It goes from w^2 h / 2g in shallow water to 1 in deep water.
   T kitaigorodskiiDepth(T i_omega) const {
-    const T wh = i_omega * m_kdGain;
-    return T(0.5) + (T(0.5) * std::tanh(T(1.8) * (wh - T(1.125))));
+    const double y = sqr(double(i_omega)) * m_depth / m_gravity;
+    if (!(y > 0.0)) { return T(0); }
+    if (y > 20.0) { return T(1); }
+
+    // Newton's method for kh. The function is convex and the start is on the
+    // near side of the root, so it converges from everywhere.
+    double kh = y < 1.0 ? std::sqrt(y) : y;
+    for (int i = 0; i < 8; ++i) {
+      const double t = std::tanh(kh);
+      kh -= (kh * t - y) / (t + kh * (1.0 - t * t));
+    }
+    return T(sqr(std::tanh(kh)) / (1.0 + 2.0 * kh / std::sinh(2.0 * kh)));
   }
 
   T operator()(T i_omega) const {

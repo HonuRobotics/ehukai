@@ -2,6 +2,19 @@
 Changelog for package ehukai
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Fix the amplitude of the waves: the significant wave height is the one of
+  the spectrum, where it was twice that. Code that scaled the heights down to
+  make up for it should stop.
+* Mix the bits of the seed of each wave, so that waves mirrored about the wind
+  draw independently. A given seed gives another sea than before.
+* Mix the seed of the JONSWAP peak sharpening too. It went up and down with
+  consecutive seeds instead of being random.
+* Compute the depth factor of the TMA spectrum from linear wave theory. The
+  curve used before was up to 14% low on the long waves of high seas, for a
+  peak period of 11 s in 100 m of water.
+
 0.0.4 (2026-11-26)
 ------------------
 * Fix a data race in ``CopyWrappedBorder``: the corner cell of a padded
